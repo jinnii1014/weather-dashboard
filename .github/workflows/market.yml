@@ -1,0 +1,40 @@
+name: market-data
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch quotes
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse, datetime
+          syms = ['^KS11', '^GSPC', 'KRW=X', 'GC=F']
+          out = {'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'q': {}}
+          for s in syms:
+              for host in ('query1', 'query2'):
+                  try:
+                      u = f'https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s)}?range=1d&interval=15m'
+                      req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
+                      m = json.load(urllib.request.urlopen(req, timeout=20))['chart']['result'][0]['meta']
+                      out['q'][s] = {'v': m['regularMarketPrice'], 'prev': m.get('chartPreviousClose') or m.get('previousClose'), 't': m.get('regularMarketTime')}
+                      break
+                  except Exception as e:
+                      print(s, host, e)
+          if not out['q']:
+              raise SystemExit('no data')
+          json.dump(out, open('market.json', 'w'), ensure_ascii=False)
+          print(out)
+          PY
+      - name: Publish to data branch
+        run: |
+          mkdir pub && mv market.json pub/ && cd pub
+          git init -q -b data
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add market.json && git commit -qm "market data"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
