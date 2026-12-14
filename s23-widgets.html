@@ -269,15 +269,16 @@ function renderWeek(){
 
 /* 지표 */
 const MK=[{s:'^KS11',n:'코스피',d:2,pre:''},{s:'^GSPC',n:'S&P 500',d:2,pre:''},{s:'KRW=X',n:'원/달러',d:1,pre:'',suf:'원'},{s:'GC=F',n:'금 (온스)',d:1,pre:'$'}];
-const PROXIES=[u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+const REPO=(()=>{const h=location.hostname;if(h.endsWith('.github.io'))return h.split('.')[0]+'/'+(location.pathname.split('/')[1]||'');return 'jinnii1014/weather-dashboard'})();
 async function getJSON(url){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
  try{const r=await fetch(url,{cache:'no-store',signal:ac.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
-let pIdx=0;
+let mkP=null,mkAt=0;
+function mkLoad(){if(!mkP||Date.now()-mkAt>60000){mkAt=Date.now();mkP=getJSON(`https://raw.githubusercontent.com/${REPO}/data/market.json?t=${Math.floor(Date.now()/60000)}`).catch(()=>null)}return mkP}
 async function quote(sym){
- const u=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=15m`;
- for(let k=0;k<PROXIES.length;k++){const p=(pIdx+k)%PROXIES.length;
-  try{const m=(await getJSON(PROXIES[p](u))).chart.result[0].meta;if(typeof m.regularMarketPrice==='number'){pIdx=p;return{v:m.regularMarketPrice,prev:m.chartPreviousClose??m.previousClose}}}catch(e){}}
+ const f=await mkLoad(),q=f&&f.q&&f.q[sym];
+ if(q&&typeof q.v==='number')return{v:q.v,prev:q.prev};
  if(sym==='KRW=X'){const j=await getJSON('https://open.er-api.com/v6/latest/USD');return{v:j.rates.KRW,prev:null}}
+ if(sym==='GC=F'){const p=(await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true'))['pax-gold'];return{v:p.usd,prev:p.usd/(1+p.usd_24h_change/100)}}
  throw 0;
 }
 const nf=(v,d)=>v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
