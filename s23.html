@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko" class="phone">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<title>날씨·지표 대시보드 (S23 Ultra)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:#f3f4f6;--card:#ffffff;--ink:#111418;--mut:#6b7280;--line:#dde0e5;--acc:#2563eb;--hi:#eef2ff;
+--up:#e0313a;--dn:#2563eb;--bar:#c7ccd4;--sun:#f59e0b;--rain:#3b82f6}
+@media (prefers-color-scheme:dark){:root{
+--bg:#000000;--card:#111418;--ink:#f2f3f5;--mut:#9aa1ab;--line:#262a31;--acc:#7aa7ff;--hi:#1a2233;
+--up:#ff6b6b;--dn:#6aa1ff;--bar:#3a3f48;--sun:#fbbf24;--rain:#60a5fa}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.4 Pretendard,"Pretendard Variable",system-ui,-apple-system,"Noto Sans KR",sans-serif;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--mut)}
+.mut{color:var(--mut)}
+svg.ic{width:1em;height:1em;vertical-align:-.15em}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 헤더 */
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .place{font-size:20px;font-weight:700;line-height:1.2}
+header .sub{font-size:12px;color:var(--mut)}
+header .btns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+
+/* 현재 */
+.now .date{font-size:15px;font-weight:600}
+.now .clock{font-size:52px;font-weight:700;line-height:1;letter-spacing:-.02em;margin:6px 0 4px}
+.now .clock small{font-size:18px;font-weight:600;margin-right:6px;letter-spacing:0}
+.now .sun{font-size:12px;color:var(--mut)}
+.cur{display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cur .big{font-size:64px;line-height:1;color:var(--ink)}
+.cur .temp{font-size:44px;font-weight:700;line-height:1}
+.cur .desc{font-size:16px;font-weight:600}
+.cur .meta{font-size:13px;color:var(--mut);margin-top:4px}
+
+/* 시간별 */
+#hourly{width:100%;display:block}
+#hourly text{fill:var(--ink);font-family:inherit}
+#hourly .t{font-size:13px;fill:var(--mut)}
+#hourly .p{font-size:12px;fill:var(--rain)}
+#hourly .v{font-size:14px;font-weight:700}
+
+/* 주간 */
+.wk{display:grid;gap:2px}
+.wk .r{display:grid;grid-template-columns:5.6em 1.6em minmax(0,4em) 3.2em 2.4em minmax(40px,1fr) 2.4em;align-items:center;gap:8px;padding:7px 4px;border-radius:10px}
+.wk .r.today{background:var(--hi)}
+.wk .d{font-weight:600;white-space:nowrap}
+.wk .d small{color:var(--mut);font-weight:400;margin-left:3px}
+.wk .i{font-size:22px;display:flex}
+.wk .s{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk .pp{font-size:13px;color:var(--rain);text-align:right}
+.wk .lo{text-align:right;color:var(--dn);font-weight:600}
+.wk .hi{color:var(--up);font-weight:600}
+.wk .track{height:6px;border-radius:3px;background:var(--line);position:relative}
+.wk .fill{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--dn),var(--up))}
+
+/* 지표 */
+.mk{display:grid;gap:8px}
+.mk .q{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.mk .q:last-child{border-bottom:0}
+.mk .n{font-weight:600}
+.mk .v{font-weight:700;font-size:17px;text-align:right}
+.mk .c{font-size:13px;display:block;text-align:right;font-weight:600}
+.foot{font-size:11px;color:var(--mut);text-align:right}
+#status{font-size:12px;color:var(--up)}
+
+/* ── 휴대폰 (갤럭시 S23 울트라, 세로) ── */
+.phone body{padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 16px)}
+.phone main{display:grid;gap:12px}
+.phone header .btns button{padding:6px 10px;min-height:36px;font-size:13px}
+.phone .mk{grid-template-columns:1fr 1fr;gap:10px}
+.phone .mk .q{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.phone .mk .v,.phone .mk .c{text-align:left}
+.phone .mk .n{display:block;font-size:13px;color:var(--mut);font-weight:500;margin-bottom:2px}
+.phone .mk .q>span:last-child,.phone .mk .v{display:block}
+.phone header .btns{margin-left:0;width:100%}.phone header .btns button{flex:1;white-space:nowrap;padding:6px 4px}
+@media (max-width:420px){
+ .phone .wk .r{grid-template-columns:4.6em 1.5em 2.8em 2.1em minmax(30px,1fr) 2.1em;gap:6px;font-size:14px}
+ .phone .wk .s{display:none}
+ .phone .now .clock{font-size:46px}
+}
+
+/* ── 태블릿 (갤럭시 탭 S6, 가로) ── */
+.tablet body{height:100dvh;overflow:hidden;padding:16px 20px}
+.tablet main{height:100%;display:grid;gap:12px;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+ grid-template-areas:"head head" "now hourly" "mk week" "foot foot"}
+.tablet header{grid-area:head;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.tablet header .place{font-size:24px}
+.tablet .now{grid-area:now}.tablet .hourc{grid-area:hourly}.tablet .mkc{grid-area:mk;overflow:hidden}.tablet .weekc{grid-area:week;overflow:hidden}
+.tablet .foot{grid-area:foot}
+.tablet .now .clock{font-size:60px}
+.tablet .wk .r{padding:6px 8px}
+@media (orientation:portrait){
+ .tablet body{height:auto;overflow:auto}
+ .tablet main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "now mk" "hourly hourly" "week week" "foot foot"}
+}
+
+/* 지역 설정 창 */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h3{margin:0 0 12px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.srch{display:flex;gap:6px}
+.srch input{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#results{display:grid;gap:4px;margin:10px 0;max-height:220px;overflow:auto}
+#results button{text-align:left}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="place" id="place">—</div><div class="sub" id="updated">불러오는 중…</div></div>
+ <div class="btns">
+  <button id="bLoc">지역</button>
+  <button id="bWake">화면유지</button>
+  <button id="bFull">전체화면</button>
+  <button id="bRef">새로고침</button>
+ </div>
+</header>
+
+<section class="card now">
+ <div class="date" id="date">—</div>
+ <div class="clock" id="clock">—</div>
+ <div class="sun" id="sun"></div>
+ <div class="cur">
+  <div class="big" id="curIc"></div>
+  <div>
+   <div class="desc" id="curDesc">—</div>
+   <div class="temp" id="curT">—</div>
+   <div class="meta" id="curMeta"></div>
+  </div>
+ </div>
+</section>
+
+<section class="card hourc">
+ <h2>시간별 날씨 (3시간 간격)</h2>
+ <svg id="hourly" height="190"></svg>
+</section>
+
+<section class="card weekc">
+ <h2>주간 날씨 (7일)</h2>
+ <div class="wk" id="week"></div>
+</section>
+
+<section class="card mkc">
+ <h2>주요 지표</h2>
+ <div class="mk" id="mk"></div>
+</section>
+
+<div class="foot"><span id="status"></span> 자동 갱신: 날씨 30분 · 지표 10분 · Open-Meteo &amp; Yahoo Finance</div>
+</main>
+
+<dialog id="dlg">
+ <h3>지역 선택</h3>
+ <div class="presets" id="presets"></div>
+ <form class="srch" id="srch"><input id="q" placeholder="도시 검색 (예: 속초)" autocomplete="off"><button>검색</button></form>
+ <div id="results"></div>
+ <div style="text-align:right"><button id="dClose" type="button">닫기</button></div>
+</dialog>
+
+<script>
+{
+const POINTS=8;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='kdash.loc';
+let loc={name:'강원도 동해시',lat:37.5247,lon:129.1143};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.lat==='number')loc=s}catch(e){}
+
+/* 날씨 아이콘 (24x24) */
+const P={
+sun:'<circle cx="12" cy="12" r="4.2" fill="none" stroke="var(--sun)" stroke-width="1.8"/><g stroke="var(--sun)" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>',
+moon:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" fill="none" stroke="var(--sun)" stroke-width="1.8" stroke-linejoin="round"/>',
+cloud:'<path d="M7 18.5h10.2a3.8 3.8 0 0 0 .4-7.6A5.6 5.6 0 0 0 6.9 9.6 4.5 4.5 0 0 0 7 18.5z" fill="var(--card)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+cloudS:'<path d="M8.5 20h8.3a3.2 3.2 0 0 0 .3-6.4 4.7 4.7 0 0 0-8.9-1.1A3.8 3.8 0 0 0 8.5 20z" fill="var(--card)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+cloudUp:'<path d="M7 15h10.2a3.6 3.6 0 0 0 .4-7.2A5.4 5.4 0 0 0 6.9 6.6 4.2 4.2 0 0 0 7 15z" fill="var(--card)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+rain:'<g stroke="var(--rain)" stroke-width="1.8" stroke-linecap="round"><path d="M8 17.5l-1 3M12 17.5l-1 3M16 17.5l-1 3"/></g>',
+drz:'<g stroke="var(--rain)" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 18.5v1.5M12 18.5v1.5M15.5 18.5v1.5"/></g>',
+snow:'<g fill="var(--rain)"><circle cx="8" cy="19" r="1.2"/><circle cx="12" cy="20.5" r="1.2"/><circle cx="16" cy="19" r="1.2"/></g>',
+bolt:'<path d="M12.5 15l-2.5 4h3l-1.5 3.5" fill="none" stroke="var(--sun)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+fog:'<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M6 13h12M4 17h16"/></g>'
+};
+const W={0:'맑음',1:'대체로 맑음',2:'구름 조금',3:'흐림',45:'안개',48:'안개',51:'이슬비',53:'이슬비',55:'이슬비',56:'어는 이슬비',57:'어는 이슬비',61:'비',63:'비',65:'강한 비',66:'어는 비',67:'어는 비',71:'눈',73:'눈',75:'많은 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'뇌우·우박',99:'뇌우·우박'};
+function glyph(c,day){
+ const part='<g transform="translate(-3.5,-3.5) scale(.8)">'+(day?P.sun:P.moon)+'</g>';
+ if(c===0)return day?P.sun:P.moon;
+ if(c===1||c===2)return part+P.cloudS;
+ if(c===3)return P.cloud;
+ if(c===45||c===48)return P.fog;
+ if(c>=51&&c<=57)return P.cloudUp+P.drz;
+ if((c>=61&&c<=67)||(c>=80&&c<=82))return P.cloudUp+P.rain;
+ if((c>=71&&c<=77)||c===85||c===86)return P.cloudUp+P.snow;
+ if(c>=95)return P.cloudUp+P.bolt;
+ return P.cloud;
+}
+const icon=(c,day=1)=>'<svg class="ic" viewBox="0 0 24 24">'+glyph(c,day)+'</svg>';
+
+/* 시계 */
+const DOW=['일','월','화','수','목','금','토'];
+const pad=n=>String(n).padStart(2,'0');
+function tick(){
+ const d=new Date(),h=d.getHours();
+ $('#date').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
+ $('#clock').innerHTML=`<small>${h<12?'오전':'오후'}</small>${h%12||12}:${pad(d.getMinutes())}`;
+}
+tick();setInterval(tick,1000);
+
+/* 날씨 */
+let wx=null;
+async function loadWeather(){
+ $('#place').textContent=loc.name;
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`+
+  `&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,precipitation_probability`+
+  `&hourly=temperature_2m,precipitation_probability,weather_code,is_day`+
+  `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset`+
+  `&timezone=Asia%2FSeoul&forecast_days=7`;
+ try{
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;
+  wx=await r.json();renderWeather();
+  const d=new Date();$('#updated').textContent=`최근 갱신 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  setStatus('wx','');
+ }catch(e){setStatus('wx','날씨를 불러오지 못했어요.')}
+}
+function renderWeather(){
+ const c=wx.current,dl=wx.daily;
+ $('#curIc').innerHTML=icon(c.weather_code,c.is_day);
+ $('#curDesc').textContent=W[c.weather_code]||'—';
+ $('#curT').textContent=c.temperature_2m.toFixed(1)+'°';
+ const pp=c.precipitation_probability??dl.precipitation_probability_max[0];
+ $('#curMeta').innerHTML=`최고 ${Math.round(dl.temperature_2m_max[0])}° / 최저 ${Math.round(dl.temperature_2m_min[0])}°<br>체감 ${Math.round(c.apparent_temperature)}° · 습도 ${c.relative_humidity_2m}% · 강수 ${pp??0}%`;
+ $('#sun').textContent=`일출 ${dl.sunrise[0].slice(11)} · 일몰 ${dl.sunset[0].slice(11)}`;
+ drawHourly();renderWeek();
+}
+function drawHourly(){
+ if(!wx)return;
+ const svg=$('#hourly'),Wd=svg.clientWidth,H=+svg.getAttribute('height');
+ const h=wx.hourly,now=new Date();
+ const key=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(Math.floor(now.getHours()/3)*3)}:00`;
+ let i0=h.time.indexOf(key);if(i0<0)i0=0;
+ const pts=[];for(let k=0;k<POINTS;k++){const i=i0+k*3;if(i<h.time.length)pts.push(i)}
+ const n=pts.length,cw=Wd/n,T=pts.map(i=>h.temperature_2m[i]);
+ const mn=Math.min(...T),mx=Math.max(...T),top=86,bot=H-34;
+ const y=t=>mx===mn?(top+bot)/2:bot-(t-mn)/(mx-mn)*(bot-top);
+ let s=`<rect x="2" y="1" width="${cw-4}" height="${H-2}" rx="10" fill="var(--hi)" stroke="var(--acc)" stroke-width="1.2"/>`;
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" points="${pts.map((i,k)=>`${cw*(k+.5)},${y(h.temperature_2m[i])}`).join(' ')}"/>`;
+ pts.forEach((i,k)=>{
+  const x=cw*(k+.5),hr=+h.time[i].slice(11,13),t=h.temperature_2m[i];
+  const lab=k===0?'지금':hr+'시';
+  s+=`<text class="t" x="${x}" y="20" text-anchor="middle"${k===0?' style="fill:var(--acc);font-weight:700"':''}>${lab}</text>`;
+  s+=`<g transform="translate(${x-13},30) scale(1.08)" style="color:var(--ink)">${glyph(h.weather_code[i],h.is_day[i])}</g>`;
+  s+=`<circle cx="${x}" cy="${y(t)}" r="3.6" fill="var(--ink)"/>`;
+  s+=`<text class="v" x="${x}" y="${y(t)-10}" text-anchor="middle">${Math.round(t)}°</text>`;
+  s+=`<text class="p" x="${x}" y="${H-10}" text-anchor="middle">${h.precipitation_probability[i]??0}%</text>`;
+ });
+ svg.innerHTML=s;
+}
+const ro=new ResizeObserver(drawHourly);ro.observe($('#hourly'));
+function renderWeek(){
+ const d=wx.daily,lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max),span=(hi-lo)||1;
+ $('#week').innerHTML=d.time.map((t,i)=>{
+  const dt=new Date(t+'T00:00'),a=d.temperature_2m_min[i],b=d.temperature_2m_max[i];
+  const name=i===0?'오늘':DOW[dt.getDay()];
+  return `<div class="r${i===0?' today':''}"><span class="d">${name}<small>${dt.getMonth()+1}.${pad(dt.getDate())}</small></span>`+
+  `<span class="i">${icon(d.weather_code[i],1)}</span><span class="s">${W[d.weather_code[i]]||''}</span>`+
+  `<span class="pp">${d.precipitation_probability_max[i]??0}%</span><span class="lo">${Math.round(a)}°</span>`+
+  `<span class="track"><span class="fill" style="left:${(a-lo)/span*100}%;width:${Math.max(4,(b-a)/span*100)}%"></span></span>`+
+  `<span class="hi">${Math.round(b)}°</span></div>`}).join('');
+}
+
+/* 주요 지표 (Yahoo Finance, 공개 프록시 경유) */
+const MK=[
+ {s:'^KS11',n:'코스피',d:2,pre:''},
+ {s:'^GSPC',n:'S&P 500',d:2,pre:''},
+ {s:'KRW=X',n:'원/달러',d:1,pre:'',suf:'원'},
+ {s:'GC=F',n:'금 (온스)',d:1,pre:'$'}
+];
+const PROXIES=[
+ u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
+ u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+ u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+];
+async function getJSON(url){
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+ try{const r=await fetch(url,{cache:'no-store',signal:ac.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}
+}
+let pIdx=0;
+async function quote(sym){
+ const u=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=15m`;
+ for(let k=0;k<PROXIES.length;k++){
+  const p=(pIdx+k)%PROXIES.length;
+  try{const j=await getJSON(PROXIES[p](u));const m=j.chart.result[0].meta;
+   if(typeof m.regularMarketPrice==='number'){pIdx=p;return{v:m.regularMarketPrice,prev:m.chartPreviousClose??m.previousClose}}}catch(e){}
+ }
+ if(sym==='KRW=X'){const j=await getJSON('https://open.er-api.com/v6/latest/USD');return{v:j.rates.KRW,prev:null}}
+ throw 0;
+}
+const nf=(v,d)=>v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+let mkData={};
+function renderMk(){
+ $('#mk').innerHTML=MK.map(m=>{
+  const q=mkData[m.s];
+  if(!q)return `<div class="q"><span class="n">${m.n}</span><span class="v mut">—</span></div>`;
+  let ch='<span class="c mut">전일 대비 —</span>';
+  if(q.prev){const diff=q.v-q.prev,pc=diff/q.prev*100,cl=diff>0?'up':diff<0?'dn':'mut',ar=diff>0?'▲':diff<0?'▼':'';
+   ch=`<span class="c ${cl}">${ar} ${nf(Math.abs(diff),m.d)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span>`}
+  return `<div class="q"><span class="n">${m.n}</span><span><span class="v">${m.pre}${nf(q.v,m.d)}${m.suf||''}</span>${ch}</span></div>`;
+ }).join('');
+}
+async function loadMk(){
+ const res=await Promise.allSettled(MK.map(m=>quote(m.s)));
+ let fail=0;res.forEach((r,i)=>{if(r.status==='fulfilled')mkData[MK[i].s]=r.value;else fail++});
+ renderMk();setStatus('mk',fail?'일부 지표를 불러오지 못했어요.':'');
+}
+renderMk();
+
+/* 상태 표시 */
+const st={};function setStatus(k,v){st[k]=v;$('#status').textContent=Object.values(st).filter(Boolean).join(' ')}
+
+/* 화면유지 */
+let lock=null,wantWake=false;
+try{wantWake=localStorage.getItem('kdash.wake')==='1'}catch(e){}
+async function wake(){
+ if(!('wakeLock' in navigator)){$('#bWake').textContent='화면유지 미지원';return}
+ try{if(wantWake){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;paintWake()})}else if(lock){await lock.release();lock=null}}catch(e){}
+ paintWake();
+}
+function paintWake(){const on=wantWake&&!!lock;$('#bWake').textContent=on?'화면유지 ON':'화면유지 OFF';$('#bWake').classList.toggle('on',on)}
+$('#bWake').addEventListener('click',()=>{wantWake=!wantWake;try{localStorage.setItem('kdash.wake',wantWake?'1':'0')}catch(e){}wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantWake&&!lock)wake();tick();loadWeather();loadMk()}});
+paintWake();if(wantWake)wake();
+
+$('#bFull').addEventListener('click',()=>{
+ const el=document.documentElement;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else (el.requestFullscreen?el.requestFullscreen():Promise.reject()).catch(()=>{});
+});
+$('#bRef').addEventListener('click',()=>{loadWeather();loadMk()});
+
+/* 지역 선택 */
+const PRE=[['서울',37.5665,126.978],['부산',35.1796,129.0756],['인천',37.4563,126.7052],['대구',35.8714,128.6014],['대전',36.3504,127.3845],['광주',35.1595,126.8526],['울산',35.5384,129.3114],['수원',37.2636,127.0286],['춘천',37.8813,127.7298],['강릉',37.7519,128.8761],['동해',37.5247,129.1143],['속초',38.207,128.5918],['제주',33.4996,126.5312]];
+$('#presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+let found=[];
+function setLoc(l){loc=l;try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){}$('#dlg').close();loadWeather()}
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];setLoc({name:p[0],lat:p[1],lon:p[2]})});
+$('#srch').addEventListener('submit',async e=>{
+ e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+ $('#results').innerHTML='<span class="mut">검색 중…</span>';
+ try{const j=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=ko`);
+  found=j.results||[];
+  $('#results').innerHTML=found.length?found.map((r,i)=>`<button type="button" data-i="${i}">${esc(r.name)} <span class="mut">${esc([r.admin1,r.country].filter(Boolean).join(', '))}</span></button>`).join(''):'<span class="mut">결과가 없어요.</span>';
+ }catch(err){$('#results').innerHTML='<span class="mut">검색에 실패했어요.</span>'}
+});
+$('#results').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=found[b.dataset.i];
+ setLoc({name:[r.admin1,r.name].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' '),lat:r.latitude,lon:r.longitude})});
+$('#bLoc').addEventListener('click',()=>{$('#results').innerHTML='';$('#dlg').showModal()});
+$('#dClose').addEventListener('click',()=>$('#dlg').close());
+
+/* 시작 및 자동 갱신 */
+loadWeather();loadMk();
+setInterval(loadWeather,30*60*1000);
+setInterval(loadMk,10*60*1000);
+}
+</script>
+</body>
+</html>
